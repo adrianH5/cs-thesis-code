@@ -1,0 +1,386 @@
+[
+ {
+  "id": 1,
+  "group": "original",
+  "shape": "instant_mem_total",
+  "promql": "node_memory_MemTotal_bytes{instance=\"p1\"}"
+ },
+ {
+  "id": 2,
+  "group": "original",
+  "shape": "ratio_mem_available",
+  "promql": "node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100 < 10"
+ },
+ {
+  "id": 3,
+  "group": "original",
+  "shape": "rate_cpu_idle",
+  "promql": "rate(node_cpu_seconds_total{mode=\"idle\"}[5m])"
+ },
+ {
+  "id": 4,
+  "group": "original",
+  "shape": "cpu_usage_formula",
+  "promql": "100 - (avg by (instance)(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100) > 80"
+ },
+ {
+  "id": 5,
+  "group": "original",
+  "shape": "increase_oom_kill",
+  "promql": "increase(node_vmstat_oom_kill[1m]) > 0"
+ },
+ {
+  "id": 6,
+  "group": "original",
+  "shape": "ratio_fs_root_avail",
+  "promql": "node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"} * 100 < 10"
+ },
+ {
+  "id": 7,
+  "group": "original",
+  "shape": "sum_rate_net_by_device",
+  "promql": "sum(rate(node_network_receive_bytes_total[5m])) by (device)"
+ },
+ {
+  "id": 8,
+  "group": "original",
+  "shape": "irate_cpu_user",
+  "promql": "irate(node_cpu_seconds_total{mode=\"user\"}[1m])"
+ },
+ {
+  "id": 9,
+  "group": "original",
+  "shape": "predict_linear_fs_root_full",
+  "promql": "predict_linear(node_filesystem_avail_bytes{mountpoint=\"/\"}[6h], 4 * 3600) < 0"
+ },
+ {
+  "id": 10,
+  "group": "original",
+  "shape": "load_per_core",
+  "promql": "node_load1 / count without (cpu, mode) (node_cpu_seconds_total{mode=\"idle\"})"
+ },
+ {
+  "id": 11,
+  "group": "new",
+  "shape": "instant",
+  "promql": "node_load1"
+ },
+ {
+  "id": 12,
+  "group": "new",
+  "shape": "instant threshold",
+  "promql": "node_load1 > 1"
+ },
+ {
+  "id": 13,
+  "group": "new",
+  "shape": "vector arithmetic",
+  "promql": "node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes"
+ },
+ {
+  "id": 14,
+  "group": "new",
+  "shape": "ratio",
+  "promql": "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100"
+ },
+ {
+  "id": 15,
+  "group": "new",
+  "shape": "ratio threshold",
+  "promql": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90"
+ },
+ {
+  "id": 16,
+  "group": "new",
+  "shape": "negative matcher",
+  "promql": "node_filesystem_avail_bytes{fstype!=\"tmpfs\"}"
+ },
+ {
+  "id": 17,
+  "group": "new",
+  "shape": "regex matcher",
+  "promql": "node_filesystem_avail_bytes{mountpoint=~\"/.*\"}"
+ },
+ {
+  "id": 18,
+  "group": "new",
+  "shape": "negative regex",
+  "promql": "node_filesystem_size_bytes{mountpoint!~\"/data\"} - node_filesystem_avail_bytes{mountpoint!~\"/data\"}"
+ },
+ {
+  "id": 19,
+  "group": "new",
+  "shape": "ratio",
+  "promql": "100 - (node_filesystem_avail_bytes * 100 / node_filesystem_size_bytes)"
+ },
+ {
+  "id": 20,
+  "group": "new",
+  "shape": "sum by",
+  "promql": "sum by (instance) (node_filesystem_size_bytes)"
+ },
+ {
+  "id": 21,
+  "group": "new",
+  "shape": "sum",
+  "promql": "sum(node_memory_MemTotal_bytes)"
+ },
+ {
+  "id": 22,
+  "group": "new",
+  "shape": "avg",
+  "promql": "avg(node_load1)"
+ },
+ {
+  "id": 23,
+  "group": "new",
+  "shape": "max by",
+  "promql": "max by (instance) (node_filesystem_avail_bytes)"
+ },
+ {
+  "id": 24,
+  "group": "new",
+  "shape": "min",
+  "promql": "min(node_memory_MemAvailable_bytes)"
+ },
+ {
+  "id": 25,
+  "group": "new",
+  "shape": "count by",
+  "promql": "count by (instance) (node_cpu_seconds_total{mode=\"idle\"})"
+ },
+ {
+  "id": 26,
+  "group": "new",
+  "shape": "nested aggregation",
+  "promql": "count(count by (cpu, instance) (node_cpu_seconds_total)) by (instance)"
+ },
+ {
+  "id": 27,
+  "group": "new",
+  "shape": "sum by rate",
+  "promql": "sum by (instance) (rate(node_cpu_seconds_total{mode=\"user\"}[5m]))"
+ },
+ {
+  "id": 28,
+  "group": "new",
+  "shape": "sum by irate",
+  "promql": "sum by (instance, mode) (irate(node_cpu_seconds_total[5m]))"
+ },
+ {
+  "id": 29,
+  "group": "new",
+  "shape": "cpu usage irate",
+  "promql": "100 - (avg by (instance) (irate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)"
+ },
+ {
+  "id": 30,
+  "group": "new",
+  "shape": "avg without rate",
+  "promql": "1 - avg without (cpu) (rate(node_cpu_seconds_total{mode=\"idle\"}[2m]))"
+ },
+ {
+  "id": 31,
+  "group": "new",
+  "shape": "rate times scalar",
+  "promql": "rate(node_network_receive_bytes_total{device!=\"lo\"}[5m]) * 8"
+ },
+ {
+  "id": 32,
+  "group": "new",
+  "shape": "sum rate suffix by",
+  "promql": "sum(rate(node_network_receive_bytes_total[1m])) by (instance)"
+ },
+ {
+  "id": 33,
+  "group": "new",
+  "shape": "increase long",
+  "promql": "increase(node_network_receive_bytes_total{device=\"eth0\"}[1h])"
+ },
+ {
+  "id": 34,
+  "group": "new",
+  "shape": "rate with resets",
+  "promql": "rate(bench_counter_total{scenario=\"reset\"}[10m])"
+ },
+ {
+  "id": 35,
+  "group": "new",
+  "shape": "increase irregular",
+  "promql": "increase(bench_counter_total[15m])"
+ },
+ {
+  "id": 36,
+  "group": "new",
+  "shape": "irate regex",
+  "promql": "irate(bench_counter_total{scenario=~\"jitter|gaps\"}[2m])"
+ },
+ {
+  "id": 37,
+  "group": "new",
+  "shape": "delta",
+  "promql": "delta(node_filesystem_avail_bytes{mountpoint=\"/\"}[1h])"
+ },
+ {
+  "id": 38,
+  "group": "new",
+  "shape": "avg_over_time",
+  "promql": "avg_over_time(node_load1[10m])"
+ },
+ {
+  "id": 39,
+  "group": "new",
+  "shape": "max minus min over time",
+  "promql": "max_over_time(node_load1[30m]) - min_over_time(node_load1[30m])"
+ },
+ {
+  "id": 40,
+  "group": "new",
+  "shape": "predict_linear threshold",
+  "promql": "predict_linear(node_filesystem_avail_bytes[1h], 86400) < 0"
+ },
+ {
+  "id": 41,
+  "group": "new",
+  "shape": "predict_linear",
+  "promql": "predict_linear(node_memory_MemAvailable_bytes[30m], 3600)"
+ },
+ {
+  "id": 42,
+  "group": "new",
+  "shape": "on matching",
+  "promql": "node_load1 / on (instance) count by (instance) (node_cpu_seconds_total{mode=\"idle\"})"
+ },
+ {
+  "id": 43,
+  "group": "new",
+  "shape": "ratio of sums of rates",
+  "promql": "sum by (instance) (rate(node_cpu_seconds_total{mode=\"user\"}[5m])) / sum by (instance) (rate(node_cpu_seconds_total[5m]))"
+ },
+ {
+  "id": 44,
+  "group": "new",
+  "shape": "ignoring matching",
+  "promql": "node_filesystem_avail_bytes / ignoring (fstype) node_filesystem_size_bytes"
+ },
+ {
+  "id": 45,
+  "group": "new",
+  "shape": "count_over_time",
+  "promql": "count_over_time(bench_counter_total{scenario=\"gaps\"}[5m])"
+ },
+ {
+  "id": 46,
+  "group": "new",
+  "shape": "sum_over_time",
+  "promql": "sum_over_time(node_vmstat_oom_kill[1h])"
+ },
+ {
+  "id": 47,
+  "group": "new",
+  "shape": "unary minus",
+  "promql": "-node_load1"
+ },
+ {
+  "id": 48,
+  "group": "new",
+  "shape": "scalar arithmetic",
+  "promql": "node_load1 * 2 + 1"
+ },
+ {
+  "id": 49,
+  "group": "new",
+  "shape": "abs of delta",
+  "promql": "abs(delta(node_memory_MemAvailable_bytes[15m]))"
+ },
+ {
+  "id": 50,
+  "group": "new",
+  "shape": "clamp_min",
+  "promql": "clamp_min(node_load1 - 1, 0)"
+ },
+ {
+  "id": 51,
+  "group": "new",
+  "shape": "vector compare vector",
+  "promql": "node_filesystem_avail_bytes < node_filesystem_size_bytes"
+ },
+ {
+  "id": 52,
+  "group": "new",
+  "shape": "scalar on left",
+  "promql": "1e10 < node_memory_MemTotal_bytes"
+ },
+ {
+  "id": 53,
+  "group": "new",
+  "shape": "topk",
+  "promql": "topk(3, rate(node_cpu_seconds_total[5m]))"
+ },
+ {
+  "id": 54,
+  "group": "new",
+  "shape": "bool modifier",
+  "promql": "node_load1 > bool 1"
+ },
+ {
+  "id": 55,
+  "group": "new",
+  "shape": "set operator and",
+  "promql": "node_load1 and node_memory_MemTotal_bytes > 1e10"
+ },
+ {
+  "id": 56,
+  "group": "new",
+  "shape": "offset",
+  "promql": "rate(node_cpu_seconds_total[5m] offset 1h)"
+ },
+ {
+  "id": 57,
+  "group": "new",
+  "shape": "subquery",
+  "promql": "max_over_time(rate(node_cpu_seconds_total[1m])[10m:1m])"
+ },
+ {
+  "id": 58,
+  "group": "new",
+  "shape": "group_left",
+  "promql": "node_cpu_seconds_total * on (instance) group_left node_load1"
+ },
+ {
+  "id": 59,
+  "group": "new",
+  "shape": "histogram_quantile",
+  "promql": "histogram_quantile(0.9, rate(http_request_duration_seconds_bucket[5m]))"
+ },
+ {
+  "id": 60,
+  "group": "new",
+  "shape": "absent",
+  "promql": "absent(node_load1)"
+ },
+ {
+  "id": 61,
+  "group": "new",
+  "shape": "time function",
+  "promql": "time() - node_load1"
+ },
+ {
+  "id": 62,
+  "group": "new",
+  "shape": "modulo",
+  "promql": "node_load1 % 2"
+ },
+ {
+  "id": 63,
+  "group": "new",
+  "shape": "label_replace",
+  "promql": "label_replace(node_load1, \"host\", \"$1\", \"instance\", \"(.*)\")"
+ },
+ {
+  "id": 64,
+  "group": "new",
+  "shape": "quantile aggregation",
+  "promql": "quantile(0.5, node_load1)"
+ }
+]

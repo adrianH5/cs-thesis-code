@@ -1,0 +1,85 @@
+hosts built 100 rows per host 30258 seconds 0.9
+01 instant                     N=  1 raw:        480 B     0.61 ms | push:       16 B     0.48 ms | same=True diff=0.0e+00 rows=1
+01 instant                     N=  5 raw:        480 B     1.30 ms | push:       16 B     1.68 ms | same=True diff=0.0e+00 rows=1
+01 instant                     N= 10 raw:        480 B     2.18 ms | push:       16 B     3.27 ms | same=True diff=0.0e+00 rows=1
+01 instant                     N= 25 raw:        480 B     4.89 ms | push:       16 B     7.89 ms | same=True diff=0.0e+00 rows=1
+01 instant                     N= 50 raw:        480 B     9.38 ms | push:       16 B    15.50 ms | same=True diff=0.0e+00 rows=1
+01 instant                     N=100 raw:        480 B    19.31 ms | push:       16 B    33.62 ms | same=True diff=0.0e+00 rows=1
+02 ratio threshold             N=  1 raw:        960 B     1.47 ms | push:        0 B     0.86 ms | same=True diff=0.0e+00 rows=0
+02 ratio threshold             N=  5 raw:       4800 B     3.42 ms | push:       16 B     3.73 ms | same=True diff=0.0e+00 rows=1
+02 ratio threshold             N= 10 raw:       9600 B     5.77 ms | push:       32 B     7.52 ms | same=True diff=0.0e+00 rows=2
+02 ratio threshold             N= 25 raw:      24000 B    12.64 ms | push:       96 B    18.89 ms | same=True diff=0.0e+00 rows=6
+02 ratio threshold             N= 50 raw:      48000 B    23.68 ms | push:      192 B    37.72 ms | same=True diff=0.0e+00 rows=12
+02 ratio threshold             N=100 raw:      96000 B    46.74 ms | push:      400 B    74.28 ms | same=True diff=0.0e+00 rows=25
+03 rate                        N=  1 raw:       2960 B     2.96 ms | push:      116 B     2.74 ms | same=True diff=0.0e+00 rows=4
+03 rate                        N=  5 raw:      14800 B     5.53 ms | push:      580 B    12.97 ms | same=True diff=0.0e+00 rows=20
+03 rate                        N= 10 raw:      29600 B     7.85 ms | push:     1160 B    25.42 ms | same=True diff=0.0e+00 rows=40
+03 rate                        N= 25 raw:      74000 B    14.15 ms | push:     2900 B    63.97 ms | same=True diff=0.0e+00 rows=100
+03 rate                        N= 50 raw:     148000 B    24.59 ms | push:     5800 B   129.19 ms | same=True diff=0.0e+00 rows=200
+03 rate                        N=100 raw:     296000 B    43.32 ms | push:    11600 B   240.31 ms | same=True diff=0.0e+00 rows=400
+04 cpu usage                   N=  1 raw:       2960 B     2.86 ms | push:        0 B     2.70 ms | same=True diff=0.0e+00 rows=0
+04 cpu usage                   N=  5 raw:      14800 B     5.27 ms | push:       16 B    13.18 ms | same=True diff=0.0e+00 rows=1
+04 cpu usage                   N= 10 raw:      29600 B     7.29 ms | push:       48 B    25.79 ms | same=True diff=0.0e+00 rows=3
+04 cpu usage                   N= 25 raw:      74000 B    13.16 ms | push:      128 B    65.83 ms | same=True diff=0.0e+00 rows=8
+04 cpu usage                   N= 50 raw:     148000 B    23.42 ms | push:      256 B   128.42 ms | same=True diff=0.0e+00 rows=16
+04 cpu usage                   N=100 raw:     296000 B    42.90 ms | push:      528 B   257.45 ms | same=True diff=0.0e+00 rows=33
+05 increase threshold          N=  1 raw:         96 B     2.15 ms | push:        0 B     2.02 ms | same=True diff=0.0e+00 rows=0
+05 increase threshold          N=  5 raw:        480 B     3.31 ms | push:        0 B     9.68 ms | same=True diff=0.0e+00 rows=0
+05 increase threshold          N= 10 raw:        960 B     4.69 ms | push:       16 B    19.17 ms | same=True diff=0.0e+00 rows=1
+05 increase threshold          N= 25 raw:       2400 B     7.83 ms | push:       32 B    47.56 ms | same=True diff=0.0e+00 rows=2
+05 increase threshold          N= 50 raw:       4800 B    13.15 ms | push:       80 B    94.52 ms | same=True diff=0.0e+00 rows=5
+05 increase threshold          N=100 raw:       9600 B    23.49 ms | push:      160 B   189.51 ms | same=True diff=0.0e+00 rows=10
+06 fs ratio threshold          N=  1 raw:       1800 B     1.62 ms | push:        0 B     1.55 ms | same=True diff=0.0e+00 rows=0
+06 fs ratio threshold          N=  5 raw:       9000 B     4.21 ms | push:       37 B     7.07 ms | same=True diff=0.0e+00 rows=1
+06 fs ratio threshold          N= 10 raw:      18000 B     7.02 ms | push:       74 B    13.97 ms | same=True diff=0.0e+00 rows=2
+06 fs ratio threshold          N= 25 raw:      45000 B    15.50 ms | push:      185 B    34.65 ms | same=True diff=0.0e+00 rows=5
+06 fs ratio threshold          N= 50 raw:      90000 B    29.74 ms | push:      370 B    69.08 ms | same=True diff=0.0e+00 rows=10
+06 fs ratio threshold          N=100 raw:     180000 B    59.27 ms | push:      740 B   140.42 ms | same=True diff=0.0e+00 rows=20
+07 sum rate by device          N=  1 raw:       1240 B     2.31 ms | push:       30 B     2.28 ms | same=True diff=0.0e+00 rows=2
+07 sum rate by device          N=  5 raw:       6200 B     3.85 ms | push:      150 B    10.70 ms | same=True diff=0.0e+00 rows=2
+07 sum rate by device          N= 10 raw:      12400 B     5.78 ms | push:      300 B    22.60 ms | same=True diff=3.0e-16 rows=2
+07 sum rate by device          N= 25 raw:      31000 B    10.23 ms | push:      750 B    54.36 ms | same=True diff=3.1e-16 rows=2
+07 sum rate by device          N= 50 raw:      62000 B    15.86 ms | push:     1500 B   104.55 ms | same=True diff=1.5e-16 rows=2
+07 sum rate by device          N=100 raw:     124000 B    28.47 ms | push:     3000 B   211.74 ms | same=True diff=3.1e-16 rows=2
+08 irate                       N=  1 raw:        592 B     1.42 ms | push:      116 B     1.30 ms | same=True diff=0.0e+00 rows=4
+08 irate                       N=  5 raw:       2960 B     3.14 ms | push:      580 B     5.88 ms | same=True diff=0.0e+00 rows=20
+08 irate                       N= 10 raw:       5920 B     5.21 ms | push:     1160 B    11.44 ms | same=True diff=0.0e+00 rows=40
+08 irate                       N= 25 raw:      14800 B    10.42 ms | push:     2900 B    28.03 ms | same=True diff=0.0e+00 rows=100
+08 irate                       N= 50 raw:      29600 B    19.44 ms | push:     5800 B    56.43 ms | same=True diff=0.0e+00 rows=200
+08 irate                       N=100 raw:      59200 B    37.15 ms | push:    11600 B   111.51 ms | same=True diff=0.0e+00 rows=400
+09 predict_linear 6h           N=  1 raw:      64800 B     1.62 ms | push:        0 B     1.42 ms | same=True diff=0.0e+00 rows=0
+09 predict_linear 6h           N=  5 raw:     324000 B     3.71 ms | push:       37 B     6.51 ms | same=True diff=0.0e+00 rows=1
+09 predict_linear 6h           N= 10 raw:     648000 B     6.27 ms | push:       74 B    12.84 ms | same=True diff=0.0e+00 rows=2
+09 predict_linear 6h           N= 25 raw:    1620000 B    14.97 ms | push:      185 B    32.41 ms | same=True diff=0.0e+00 rows=5
+09 predict_linear 6h           N= 50 raw:    3240000 B    27.33 ms | push:      370 B    64.83 ms | same=True diff=0.0e+00 rows=10
+09 predict_linear 6h           N=100 raw:    6480000 B    56.90 ms | push:      740 B   127.65 ms | same=True diff=0.0e+00 rows=20
+10 load per core               N=  1 raw:       3440 B     1.54 ms | push:       16 B     1.18 ms | same=True diff=0.0e+00 rows=1
+10 load per core               N=  5 raw:      17200 B     3.87 ms | push:       80 B     5.35 ms | same=True diff=0.0e+00 rows=5
+10 load per core               N= 10 raw:      34400 B     6.71 ms | push:      160 B    10.50 ms | same=True diff=0.0e+00 rows=10
+10 load per core               N= 25 raw:      86000 B    15.38 ms | push:      400 B    25.93 ms | same=True diff=0.0e+00 rows=25
+10 load per core               N= 50 raw:     172000 B    29.73 ms | push:      800 B    52.01 ms | same=True diff=0.0e+00 rows=50
+10 load per core               N=100 raw:     344000 B    60.44 ms | push:     1600 B   105.35 ms | same=True diff=0.0e+00 rows=100
+11 fleet sum rate              N=  1 raw:       2960 B     2.93 ms | push:        8 B     2.70 ms | same=True diff=0.0e+00 rows=1
+11 fleet sum rate              N=  5 raw:      14800 B     5.38 ms | push:       40 B    12.51 ms | same=True diff=1.8e-16 rows=1
+11 fleet sum rate              N= 10 raw:      29600 B     7.14 ms | push:       80 B    24.36 ms | same=True diff=0.0e+00 rows=1
+11 fleet sum rate              N= 25 raw:      74000 B    13.67 ms | push:      200 B    61.94 ms | same=True diff=0.0e+00 rows=1
+11 fleet sum rate              N= 50 raw:     148000 B    23.90 ms | push:      400 B   123.57 ms | same=True diff=2.1e-16 rows=1
+11 fleet sum rate              N=100 raw:     296000 B    44.03 ms | push:      800 B   242.02 ms | same=True diff=2.0e-16 rows=1
+12 fleet max                   N=  1 raw:        480 B     0.66 ms | push:        8 B     0.60 ms | same=True diff=0.0e+00 rows=1
+12 fleet max                   N=  5 raw:       2400 B     1.59 ms | push:       40 B     2.28 ms | same=True diff=0.0e+00 rows=1
+12 fleet max                   N= 10 raw:       4800 B     2.52 ms | push:       80 B     4.12 ms | same=True diff=0.0e+00 rows=1
+12 fleet max                   N= 25 raw:      12000 B     5.54 ms | push:      200 B     9.89 ms | same=True diff=0.0e+00 rows=1
+12 fleet max                   N= 50 raw:      24000 B    10.86 ms | push:      400 B    19.45 ms | same=True diff=0.0e+00 rows=1
+12 fleet max                   N=100 raw:      48000 B    23.77 ms | push:      800 B    42.13 ms | same=True diff=0.0e+00 rows=1
+13 fleet count over threshold  N=  1 raw:        480 B     0.61 ms | push:        0 B     0.58 ms | same=True diff=0.0e+00 rows=0
+13 fleet count over threshold  N=  5 raw:       2400 B     1.80 ms | push:        8 B     2.47 ms | same=True diff=0.0e+00 rows=1
+13 fleet count over threshold  N= 10 raw:       4800 B     2.96 ms | push:       24 B     4.77 ms | same=True diff=0.0e+00 rows=1
+13 fleet count over threshold  N= 25 raw:      12000 B     6.72 ms | push:       64 B    11.77 ms | same=True diff=0.0e+00 rows=1
+13 fleet count over threshold  N= 50 raw:      24000 B    12.10 ms | push:      128 B    22.42 ms | same=True diff=0.0e+00 rows=1
+13 fleet count over threshold  N=100 raw:      48000 B    22.44 ms | push:      264 B    45.57 ms | same=True diff=0.0e+00 rows=1
+14 fleet sum by mode           N=  1 raw:       5920 B     3.18 ms | push:       32 B     3.22 ms | same=True diff=0.0e+00 rows=2
+14 fleet sum by mode           N=  5 raw:      29600 B     5.51 ms | push:      160 B    14.58 ms | same=True diff=1.8e-16 rows=2
+14 fleet sum by mode           N= 10 raw:      59200 B     7.25 ms | push:      320 B    28.09 ms | same=True diff=2.7e-16 rows=2
+14 fleet sum by mode           N= 25 raw:     148000 B    14.73 ms | push:      800 B    72.70 ms | same=True diff=0.0e+00 rows=2
+14 fleet sum by mode           N= 50 raw:     296000 B    23.96 ms | push:     1600 B   139.47 ms | same=True diff=2.2e-16 rows=2
+14 fleet sum by mode           N=100 raw:     592000 B    43.46 ms | push:     3200 B   268.75 ms | same=True diff=3.4e-16 rows=2

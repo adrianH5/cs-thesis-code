@@ -1,0 +1,9 @@
+dashboard: 291 distinct queries, 272 accepted by the parser, 19 runnable on the synthetic data, 0 rejected at compile time
+      9  function scalar
+      8  many-to-one matching
+      2  bool modifier
+alerts: 42 distinct queries, 24 accepted by the parser, 7 runnable on the synthetic data, 0 rejected at compile time
+     15  set operator and
+      1  set operator or
+      1  function changes
+      1  function time

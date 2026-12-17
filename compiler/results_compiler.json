@@ -1,0 +1,1121 @@
+[
+ {
+  "id": 1,
+  "group": "original",
+  "promql": "node_memory_MemTotal_bytes{instance=\"p1\"}",
+  "shape": "instant_mem_total",
+  "sql": "WITH c1 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemTotal_bytes\"\n    WHERE \"process\" = 1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 2,
+  "group": "original",
+  "promql": "node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100 < 10",
+  "shape": "ratio_mem_available",
+  "sql": "WITH c4 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemAvailable_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc5 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemTotal_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc3 AS (SELECT l.\"process\", l.value / r.value AS value FROM c4 l JOIN c5 r ON l.\"process\" = r.\"process\"),\nc2 AS (SELECT \"process\", value * 100.0 AS value FROM c3),\nc1 AS (SELECT \"process\", value FROM c2 WHERE value < 10.0)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 3,
+  "group": "original",
+  "promql": "rate(node_cpu_seconds_total{mode=\"idle\"}[5m])",
+  "shape": "rate_cpu_idle",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", \"cpu\", \"mode\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_cpu_seconds_total\" WHERE \"mode\" = 'idle' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t),\nc1_a AS (\n  SELECT \"process\", \"cpu\", \"mode\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c1_w GROUP BY \"process\", \"cpu\", \"mode\" HAVING count(*) >= 2),\nc1_b AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 300000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c1_a),\nc1_c AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c1_b),\nc1 AS (\n  SELECT \"process\", \"cpu\", \"mode\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span / 300.0 AS value\n  FROM c1_c)\nSELECT \"process\", \"cpu\", \"mode\", value FROM c1;",
+  "keys": [
+   "process",
+   "cpu",
+   "mode"
+  ],
+  "evals": 59,
+  "series": 354,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 2.3897372851421686e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 4,
+  "group": "original",
+  "promql": "100 - (avg by (instance)(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100) > 80",
+  "shape": "cpu_usage_formula",
+  "sql": "WITH c4_w AS (\n  SELECT \"process\", \"cpu\", \"mode\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_cpu_seconds_total\" WHERE \"mode\" = 'idle' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t),\nc4_a AS (\n  SELECT \"process\", \"cpu\", \"mode\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c4_w GROUP BY \"process\", \"cpu\", \"mode\" HAVING count(*) >= 2),\nc4_b AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 300000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c4_a),\nc4_c AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c4_b),\nc4 AS (\n  SELECT \"process\", \"cpu\", \"mode\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span / 300.0 AS value\n  FROM c4_c),\nc5 AS (SELECT \"process\", avg(value) AS value FROM c4 GROUP BY \"process\"),\nc3 AS (SELECT \"process\", value * 100.0 AS value FROM c5),\nc2 AS (SELECT \"process\", 100.0 - value AS value FROM c3),\nc1 AS (SELECT \"process\", value FROM c2 WHERE value > 80.0)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 1.5457725160388898e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 5,
+  "group": "original",
+  "promql": "increase(node_vmstat_oom_kill[1m]) > 0",
+  "shape": "increase_oom_kill",
+  "sql": "WITH c2_w AS (\n  SELECT \"process\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_vmstat_oom_kill\" WHERE 1=1 AND remote_timestamp > :t - 60000 AND remote_timestamp <= :t),\nc2_a AS (\n  SELECT \"process\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c2_w GROUP BY \"process\" HAVING count(*) >= 2),\nc2_b AS (\n  SELECT \"process\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 60000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c2_a),\nc2_c AS (\n  SELECT \"process\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c2_b),\nc2 AS (\n  SELECT \"process\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span AS value\n  FROM c2_c),\nc1 AS (SELECT \"process\", value FROM c2 WHERE value > 0.0)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 0,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match_empty"
+ },
+ {
+  "id": 6,
+  "group": "original",
+  "promql": "node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"} * 100 < 10",
+  "shape": "ratio_fs_root_avail",
+  "sql": "WITH c4 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_avail_bytes\"\n    WHERE \"mountpoint\" = '/' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc5 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_size_bytes\"\n    WHERE \"mountpoint\" = '/' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc3 AS (SELECT l.\"process\", l.\"device\", l.\"fstype\", l.\"mountpoint\", l.value / r.value AS value FROM c4 l JOIN c5 r ON l.\"process\" = r.\"process\" AND l.\"device\" = r.\"device\" AND l.\"fstype\" = r.\"fstype\" AND l.\"mountpoint\" = r.\"mountpoint\"),\nc2 AS (SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value * 100.0 AS value FROM c3),\nc1 AS (SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c2 WHERE value < 10.0)\nSELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c1;",
+  "keys": [
+   "process",
+   "device",
+   "fstype",
+   "mountpoint"
+  ],
+  "evals": 59,
+  "series": 58,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 7,
+  "group": "original",
+  "promql": "sum(rate(node_network_receive_bytes_total[5m])) by (device)",
+  "shape": "sum_rate_net_by_device",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", \"device\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_network_receive_bytes_total\" WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t),\nc1_a AS (\n  SELECT \"process\", \"device\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c1_w GROUP BY \"process\", \"device\" HAVING count(*) >= 2),\nc1_b AS (\n  SELECT \"process\", \"device\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 300000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c1_a),\nc1_c AS (\n  SELECT \"process\", \"device\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c1_b),\nc1 AS (\n  SELECT \"process\", \"device\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span / 300.0 AS value\n  FROM c1_c),\nc2 AS (SELECT \"device\", sum(value) AS value FROM c1 GROUP BY \"device\")\nSELECT \"device\", value FROM c2;",
+  "keys": [
+   "device"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 3.978791412486002e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 8,
+  "group": "original",
+  "promql": "irate(node_cpu_seconds_total{mode=\"user\"}[1m])",
+  "shape": "irate_cpu_user",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", \"cpu\", \"mode\", value AS v, remote_timestamp AS ts,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS rn\n  FROM \"node_cpu_seconds_total\" WHERE \"mode\" = 'user' AND remote_timestamp > :t - 60000 AND remote_timestamp <= :t),\nc1 AS (\n  SELECT a.\"process\", a.\"cpu\", a.\"mode\",\n         (CASE WHEN a.v < b.v THEN a.v ELSE a.v - b.v END) / ((a.ts - b.ts) / 1000.0) AS value\n  FROM c1_w a JOIN c1_w b ON a.\"process\" = b.\"process\" AND a.\"cpu\" = b.\"cpu\" AND a.\"mode\" = b.\"mode\" AND a.rn = 1 AND b.rn = 2)\nSELECT \"process\", \"cpu\", \"mode\", value FROM c1;",
+  "keys": [
+   "process",
+   "cpu",
+   "mode"
+  ],
+  "evals": 59,
+  "series": 354,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 9,
+  "group": "original",
+  "promql": "predict_linear(node_filesystem_avail_bytes{mountpoint=\"/\"}[6h], 4 * 3600) < 0",
+  "shape": "predict_linear_fs_root_full",
+  "sql": "WITH c2_s AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", count(*) AS n, sum(x) AS sx, sum(value) AS sy, sum(x * value) AS sxy, sum(x * x) AS sxx\n  FROM (SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, (remote_timestamp - :t) / 1000.0 AS x FROM \"node_filesystem_avail_bytes\" WHERE \"mountpoint\" = '/' AND remote_timestamp > :t - 21600000 AND remote_timestamp <= :t) AS q\n  GROUP BY \"process\", \"device\", \"fstype\", \"mountpoint\" HAVING count(*) >= 2),\nc2 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", (sy - slope * sx) / n + slope * 14400.0 AS value\n  FROM (SELECT *, (sxy - sx * sy / n) / (sxx - sx * sx / n) AS slope FROM c2_s) AS q),\nc1 AS (SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c2 WHERE value < 0.0)\nSELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c1;",
+  "keys": [
+   "process",
+   "device",
+   "fstype",
+   "mountpoint"
+  ],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 3.1527898483979e-13,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 10,
+  "group": "original",
+  "promql": "node_load1 / count without (cpu, mode) (node_cpu_seconds_total{mode=\"idle\"})",
+  "shape": "load_per_core",
+  "sql": "WITH c2 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_load1\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc3 AS (\n  SELECT \"process\", \"cpu\", \"mode\", value FROM (\n    SELECT \"process\", \"cpu\", \"mode\", value, row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_cpu_seconds_total\"\n    WHERE \"mode\" = 'idle' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc4 AS (SELECT \"process\", count(*) * 1.0 AS value FROM c3 GROUP BY \"process\"),\nc1 AS (SELECT l.\"process\", l.value / r.value AS value FROM c2 l JOIN c4 r ON l.\"process\" = r.\"process\")\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 11,
+  "group": "new",
+  "promql": "node_load1",
+  "shape": "instant",
+  "sql": "WITH c1 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_load1\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 12,
+  "group": "new",
+  "promql": "node_load1 > 1",
+  "shape": "instant threshold",
+  "sql": "WITH c2 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_load1\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc1 AS (SELECT \"process\", value FROM c2 WHERE value > 1.0)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 13,
+  "group": "new",
+  "promql": "node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes",
+  "shape": "vector arithmetic",
+  "sql": "WITH c2 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemTotal_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc3 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemAvailable_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc1 AS (SELECT l.\"process\", l.value - r.value AS value FROM c2 l JOIN c3 r ON l.\"process\" = r.\"process\")\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 14,
+  "group": "new",
+  "promql": "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100",
+  "shape": "ratio",
+  "sql": "WITH c4 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemAvailable_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc5 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemTotal_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc3 AS (SELECT l.\"process\", l.value / r.value AS value FROM c4 l JOIN c5 r ON l.\"process\" = r.\"process\"),\nc2 AS (SELECT \"process\", 1.0 - value AS value FROM c3),\nc1 AS (SELECT \"process\", value * 100.0 AS value FROM c2)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 15,
+  "group": "new",
+  "promql": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90",
+  "shape": "ratio threshold",
+  "sql": "WITH c5 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemAvailable_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc6 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemTotal_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc4 AS (SELECT l.\"process\", l.value / r.value AS value FROM c5 l JOIN c6 r ON l.\"process\" = r.\"process\"),\nc3 AS (SELECT \"process\", 1.0 - value AS value FROM c4),\nc2 AS (SELECT \"process\", 100.0 * value AS value FROM c3),\nc1 AS (SELECT \"process\", value FROM c2 WHERE value > 90.0)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 16,
+  "group": "new",
+  "promql": "node_filesystem_avail_bytes{fstype!=\"tmpfs\"}",
+  "shape": "negative matcher",
+  "sql": "WITH c1 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_avail_bytes\"\n    WHERE \"fstype\" <> 'tmpfs' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1)\nSELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c1;",
+  "keys": [
+   "process",
+   "device",
+   "fstype",
+   "mountpoint"
+  ],
+  "evals": 59,
+  "series": 236,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 17,
+  "group": "new",
+  "promql": "node_filesystem_avail_bytes{mountpoint=~\"/.*\"}",
+  "shape": "regex matcher",
+  "sql": "WITH c1 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_avail_bytes\"\n    WHERE \"mountpoint\" REGEXP '^(?:/.*)$' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1)\nSELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c1;",
+  "keys": [
+   "process",
+   "device",
+   "fstype",
+   "mountpoint"
+  ],
+  "evals": 59,
+  "series": 236,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 18,
+  "group": "new",
+  "promql": "node_filesystem_size_bytes{mountpoint!~\"/data\"} - node_filesystem_avail_bytes{mountpoint!~\"/data\"}",
+  "shape": "negative regex",
+  "sql": "WITH c2 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_size_bytes\"\n    WHERE NOT (\"mountpoint\" REGEXP '^(?:/data)$') AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc3 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_avail_bytes\"\n    WHERE NOT (\"mountpoint\" REGEXP '^(?:/data)$') AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc1 AS (SELECT l.\"process\", l.\"device\", l.\"fstype\", l.\"mountpoint\", l.value - r.value AS value FROM c2 l JOIN c3 r ON l.\"process\" = r.\"process\" AND l.\"device\" = r.\"device\" AND l.\"fstype\" = r.\"fstype\" AND l.\"mountpoint\" = r.\"mountpoint\")\nSELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c1;",
+  "keys": [
+   "process",
+   "device",
+   "fstype",
+   "mountpoint"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 19,
+  "group": "new",
+  "promql": "100 - (node_filesystem_avail_bytes * 100 / node_filesystem_size_bytes)",
+  "shape": "ratio",
+  "sql": "WITH c4 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_avail_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc3 AS (SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value * 100.0 AS value FROM c4),\nc5 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_size_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc2 AS (SELECT l.\"process\", l.\"device\", l.\"fstype\", l.\"mountpoint\", l.value / r.value AS value FROM c3 l JOIN c5 r ON l.\"process\" = r.\"process\" AND l.\"device\" = r.\"device\" AND l.\"fstype\" = r.\"fstype\" AND l.\"mountpoint\" = r.\"mountpoint\"),\nc1 AS (SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", 100.0 - value AS value FROM c2)\nSELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c1;",
+  "keys": [
+   "process",
+   "device",
+   "fstype",
+   "mountpoint"
+  ],
+  "evals": 59,
+  "series": 236,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 20,
+  "group": "new",
+  "promql": "sum by (instance) (node_filesystem_size_bytes)",
+  "shape": "sum by",
+  "sql": "WITH c1 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_size_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc2 AS (SELECT \"process\", sum(value) AS value FROM c1 GROUP BY \"process\")\nSELECT \"process\", value FROM c2;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 21,
+  "group": "new",
+  "promql": "sum(node_memory_MemTotal_bytes)",
+  "shape": "sum",
+  "sql": "WITH c1 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemTotal_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc2 AS (SELECT sum(value) AS value FROM c1 HAVING count(*) > 0)\nSELECT value FROM c2;",
+  "keys": [],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 22,
+  "group": "new",
+  "promql": "avg(node_load1)",
+  "shape": "avg",
+  "sql": "WITH c1 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_load1\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc2 AS (SELECT avg(value) AS value FROM c1 HAVING count(*) > 0)\nSELECT value FROM c2;",
+  "keys": [],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 23,
+  "group": "new",
+  "promql": "max by (instance) (node_filesystem_avail_bytes)",
+  "shape": "max by",
+  "sql": "WITH c1 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_avail_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc2 AS (SELECT \"process\", max(value) AS value FROM c1 GROUP BY \"process\")\nSELECT \"process\", value FROM c2;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 24,
+  "group": "new",
+  "promql": "min(node_memory_MemAvailable_bytes)",
+  "shape": "min",
+  "sql": "WITH c1 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemAvailable_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc2 AS (SELECT min(value) AS value FROM c1 HAVING count(*) > 0)\nSELECT value FROM c2;",
+  "keys": [],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 25,
+  "group": "new",
+  "promql": "count by (instance) (node_cpu_seconds_total{mode=\"idle\"})",
+  "shape": "count by",
+  "sql": "WITH c1 AS (\n  SELECT \"process\", \"cpu\", \"mode\", value FROM (\n    SELECT \"process\", \"cpu\", \"mode\", value, row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_cpu_seconds_total\"\n    WHERE \"mode\" = 'idle' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc2 AS (SELECT \"process\", count(*) * 1.0 AS value FROM c1 GROUP BY \"process\")\nSELECT \"process\", value FROM c2;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 26,
+  "group": "new",
+  "promql": "count(count by (cpu, instance) (node_cpu_seconds_total)) by (instance)",
+  "shape": "nested aggregation",
+  "sql": "WITH c1 AS (\n  SELECT \"process\", \"cpu\", \"mode\", value FROM (\n    SELECT \"process\", \"cpu\", \"mode\", value, row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_cpu_seconds_total\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc2 AS (SELECT \"process\", \"cpu\", count(*) * 1.0 AS value FROM c1 GROUP BY \"process\", \"cpu\"),\nc3 AS (SELECT \"process\", count(*) * 1.0 AS value FROM c2 GROUP BY \"process\")\nSELECT \"process\", value FROM c3;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 27,
+  "group": "new",
+  "promql": "sum by (instance) (rate(node_cpu_seconds_total{mode=\"user\"}[5m]))",
+  "shape": "sum by rate",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", \"cpu\", \"mode\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_cpu_seconds_total\" WHERE \"mode\" = 'user' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t),\nc1_a AS (\n  SELECT \"process\", \"cpu\", \"mode\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c1_w GROUP BY \"process\", \"cpu\", \"mode\" HAVING count(*) >= 2),\nc1_b AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 300000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c1_a),\nc1_c AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c1_b),\nc1 AS (\n  SELECT \"process\", \"cpu\", \"mode\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span / 300.0 AS value\n  FROM c1_c),\nc2 AS (SELECT \"process\", sum(value) AS value FROM c1 GROUP BY \"process\")\nSELECT \"process\", value FROM c2;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 3.1850296636068587e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 28,
+  "group": "new",
+  "promql": "sum by (instance, mode) (irate(node_cpu_seconds_total[5m]))",
+  "shape": "sum by irate",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", \"cpu\", \"mode\", value AS v, remote_timestamp AS ts,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS rn\n  FROM \"node_cpu_seconds_total\" WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t),\nc1 AS (\n  SELECT a.\"process\", a.\"cpu\", a.\"mode\",\n         (CASE WHEN a.v < b.v THEN a.v ELSE a.v - b.v END) / ((a.ts - b.ts) / 1000.0) AS value\n  FROM c1_w a JOIN c1_w b ON a.\"process\" = b.\"process\" AND a.\"cpu\" = b.\"cpu\" AND a.\"mode\" = b.\"mode\" AND a.rn = 1 AND b.rn = 2),\nc2 AS (SELECT \"process\", \"mode\", sum(value) AS value FROM c1 GROUP BY \"process\", \"mode\")\nSELECT \"process\", \"mode\", value FROM c2;",
+  "keys": [
+   "process",
+   "mode"
+  ],
+  "evals": 59,
+  "series": 236,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 29,
+  "group": "new",
+  "promql": "100 - (avg by (instance) (irate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+  "shape": "cpu usage irate",
+  "sql": "WITH c3_w AS (\n  SELECT \"process\", \"cpu\", \"mode\", value AS v, remote_timestamp AS ts,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS rn\n  FROM \"node_cpu_seconds_total\" WHERE \"mode\" = 'idle' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t),\nc3 AS (\n  SELECT a.\"process\", a.\"cpu\", a.\"mode\",\n         (CASE WHEN a.v < b.v THEN a.v ELSE a.v - b.v END) / ((a.ts - b.ts) / 1000.0) AS value\n  FROM c3_w a JOIN c3_w b ON a.\"process\" = b.\"process\" AND a.\"cpu\" = b.\"cpu\" AND a.\"mode\" = b.\"mode\" AND a.rn = 1 AND b.rn = 2),\nc4 AS (SELECT \"process\", avg(value) AS value FROM c3 GROUP BY \"process\"),\nc2 AS (SELECT \"process\", value * 100.0 AS value FROM c4),\nc1 AS (SELECT \"process\", 100.0 - value AS value FROM c2)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 30,
+  "group": "new",
+  "promql": "1 - avg without (cpu) (rate(node_cpu_seconds_total{mode=\"idle\"}[2m]))",
+  "shape": "avg without rate",
+  "sql": "WITH c2_w AS (\n  SELECT \"process\", \"cpu\", \"mode\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_cpu_seconds_total\" WHERE \"mode\" = 'idle' AND remote_timestamp > :t - 120000 AND remote_timestamp <= :t),\nc2_a AS (\n  SELECT \"process\", \"cpu\", \"mode\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c2_w GROUP BY \"process\", \"cpu\", \"mode\" HAVING count(*) >= 2),\nc2_b AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 120000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c2_a),\nc2_c AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c2_b),\nc2 AS (\n  SELECT \"process\", \"cpu\", \"mode\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span / 120.0 AS value\n  FROM c2_c),\nc3 AS (SELECT \"process\", \"mode\", avg(value) AS value FROM c2 GROUP BY \"process\", \"mode\"),\nc1 AS (SELECT \"process\", \"mode\", 1.0 - value AS value FROM c3)\nSELECT \"process\", \"mode\", value FROM c1;",
+  "keys": [
+   "process",
+   "mode"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 5.731233181366557e-15,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 31,
+  "group": "new",
+  "promql": "rate(node_network_receive_bytes_total{device!=\"lo\"}[5m]) * 8",
+  "shape": "rate times scalar",
+  "sql": "WITH c2_w AS (\n  SELECT \"process\", \"device\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_network_receive_bytes_total\" WHERE \"device\" <> 'lo' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t),\nc2_a AS (\n  SELECT \"process\", \"device\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c2_w GROUP BY \"process\", \"device\" HAVING count(*) >= 2),\nc2_b AS (\n  SELECT \"process\", \"device\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 300000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c2_a),\nc2_c AS (\n  SELECT \"process\", \"device\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c2_b),\nc2 AS (\n  SELECT \"process\", \"device\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span / 300.0 AS value\n  FROM c2_c),\nc1 AS (SELECT \"process\", \"device\", value * 8.0 AS value FROM c2)\nSELECT \"process\", \"device\", value FROM c1;",
+  "keys": [
+   "process",
+   "device"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 3.25194643227459e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 32,
+  "group": "new",
+  "promql": "sum(rate(node_network_receive_bytes_total[1m])) by (instance)",
+  "shape": "sum rate suffix by",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", \"device\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_network_receive_bytes_total\" WHERE 1=1 AND remote_timestamp > :t - 60000 AND remote_timestamp <= :t),\nc1_a AS (\n  SELECT \"process\", \"device\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c1_w GROUP BY \"process\", \"device\" HAVING count(*) >= 2),\nc1_b AS (\n  SELECT \"process\", \"device\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 60000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c1_a),\nc1_c AS (\n  SELECT \"process\", \"device\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c1_b),\nc1 AS (\n  SELECT \"process\", \"device\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span / 60.0 AS value\n  FROM c1_c),\nc2 AS (SELECT \"process\", sum(value) AS value FROM c1 GROUP BY \"process\")\nSELECT \"process\", value FROM c2;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 3.3019276756309817e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 33,
+  "group": "new",
+  "promql": "increase(node_network_receive_bytes_total{device=\"eth0\"}[1h])",
+  "shape": "increase long",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", \"device\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"device\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_network_receive_bytes_total\" WHERE \"device\" = 'eth0' AND remote_timestamp > :t - 3600000 AND remote_timestamp <= :t),\nc1_a AS (\n  SELECT \"process\", \"device\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c1_w GROUP BY \"process\", \"device\" HAVING count(*) >= 2),\nc1_b AS (\n  SELECT \"process\", \"device\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 3600000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c1_a),\nc1_c AS (\n  SELECT \"process\", \"device\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c1_b),\nc1 AS (\n  SELECT \"process\", \"device\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span AS value\n  FROM c1_c)\nSELECT \"process\", \"device\", value FROM c1;",
+  "keys": [
+   "process",
+   "device"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 2.0846949348103985e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 34,
+  "group": "new",
+  "promql": "rate(bench_counter_total{scenario=\"reset\"}[10m])",
+  "shape": "rate with resets",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", \"scenario\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"scenario\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"scenario\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"scenario\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"bench_counter_total\" WHERE \"scenario\" = 'reset' AND remote_timestamp > :t - 600000 AND remote_timestamp <= :t),\nc1_a AS (\n  SELECT \"process\", \"scenario\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c1_w GROUP BY \"process\", \"scenario\" HAVING count(*) >= 2),\nc1_b AS (\n  SELECT \"process\", \"scenario\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 600000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c1_a),\nc1_c AS (\n  SELECT \"process\", \"scenario\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c1_b),\nc1 AS (\n  SELECT \"process\", \"scenario\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span / 600.0 AS value\n  FROM c1_c)\nSELECT \"process\", \"scenario\", value FROM c1;",
+  "keys": [
+   "process",
+   "scenario"
+  ],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 3.5150052233984546e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 35,
+  "group": "new",
+  "promql": "increase(bench_counter_total[15m])",
+  "shape": "increase irregular",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", \"scenario\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"scenario\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"scenario\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"scenario\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"bench_counter_total\" WHERE 1=1 AND remote_timestamp > :t - 900000 AND remote_timestamp <= :t),\nc1_a AS (\n  SELECT \"process\", \"scenario\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c1_w GROUP BY \"process\", \"scenario\" HAVING count(*) >= 2),\nc1_b AS (\n  SELECT \"process\", \"scenario\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 900000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c1_a),\nc1_c AS (\n  SELECT \"process\", \"scenario\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c1_b),\nc1 AS (\n  SELECT \"process\", \"scenario\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span AS value\n  FROM c1_c)\nSELECT \"process\", \"scenario\", value FROM c1;",
+  "keys": [
+   "process",
+   "scenario"
+  ],
+  "evals": 59,
+  "series": 295,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 2.1501837466615457e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 36,
+  "group": "new",
+  "promql": "irate(bench_counter_total{scenario=~\"jitter|gaps\"}[2m])",
+  "shape": "irate regex",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", \"scenario\", value AS v, remote_timestamp AS ts,\n         row_number() OVER (PARTITION BY \"process\", \"scenario\" ORDER BY remote_timestamp DESC) AS rn\n  FROM \"bench_counter_total\" WHERE \"scenario\" REGEXP '^(?:jitter|gaps)$' AND remote_timestamp > :t - 120000 AND remote_timestamp <= :t),\nc1 AS (\n  SELECT a.\"process\", a.\"scenario\",\n         (CASE WHEN a.v < b.v THEN a.v ELSE a.v - b.v END) / ((a.ts - b.ts) / 1000.0) AS value\n  FROM c1_w a JOIN c1_w b ON a.\"process\" = b.\"process\" AND a.\"scenario\" = b.\"scenario\" AND a.rn = 1 AND b.rn = 2)\nSELECT \"process\", \"scenario\", value FROM c1;",
+  "keys": [
+   "process",
+   "scenario"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 37,
+  "group": "new",
+  "promql": "delta(node_filesystem_avail_bytes{mountpoint=\"/\"}[1h])",
+  "shape": "delta",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_filesystem_avail_bytes\" WHERE \"mountpoint\" = '/' AND remote_timestamp > :t - 3600000 AND remote_timestamp <= :t),\nc1_a AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         0 AS resets\n  FROM c1_w GROUP BY \"process\", \"device\", \"fstype\", \"mountpoint\" HAVING count(*) >= 2),\nc1_b AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 3600000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c1_a),\nc1_c AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c1_b),\nc1 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", inc * (span + to_start + to_end) / span AS value\n  FROM c1_c)\nSELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c1;",
+  "keys": [
+   "process",
+   "device",
+   "fstype",
+   "mountpoint"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 2.2076982066668515e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 38,
+  "group": "new",
+  "promql": "avg_over_time(node_load1[10m])",
+  "shape": "avg_over_time",
+  "sql": "WITH c1 AS (SELECT \"process\", avg(value) AS value FROM \"node_load1\" WHERE 1=1 AND remote_timestamp > :t - 600000 AND remote_timestamp <= :t GROUP BY \"process\")\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 2.1722528702388568e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 39,
+  "group": "new",
+  "promql": "max_over_time(node_load1[30m]) - min_over_time(node_load1[30m])",
+  "shape": "max minus min over time",
+  "sql": "WITH c2 AS (SELECT \"process\", max(value) AS value FROM \"node_load1\" WHERE 1=1 AND remote_timestamp > :t - 1800000 AND remote_timestamp <= :t GROUP BY \"process\"),\nc3 AS (SELECT \"process\", min(value) AS value FROM \"node_load1\" WHERE 1=1 AND remote_timestamp > :t - 1800000 AND remote_timestamp <= :t GROUP BY \"process\"),\nc1 AS (SELECT l.\"process\", l.value - r.value AS value FROM c2 l JOIN c3 r ON l.\"process\" = r.\"process\")\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 40,
+  "group": "new",
+  "promql": "predict_linear(node_filesystem_avail_bytes[1h], 86400) < 0",
+  "shape": "predict_linear threshold",
+  "sql": "WITH c2_s AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", count(*) AS n, sum(x) AS sx, sum(value) AS sy, sum(x * value) AS sxy, sum(x * x) AS sxx\n  FROM (SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, (remote_timestamp - :t) / 1000.0 AS x FROM \"node_filesystem_avail_bytes\" WHERE 1=1 AND remote_timestamp > :t - 3600000 AND remote_timestamp <= :t) AS q\n  GROUP BY \"process\", \"device\", \"fstype\", \"mountpoint\" HAVING count(*) >= 2),\nc2 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", (sy - slope * sx) / n + slope * 86400.0 AS value\n  FROM (SELECT *, (sxy - sx * sy / n) / (sxx - sx * sx / n) AS slope FROM c2_s) AS q),\nc1 AS (SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c2 WHERE value < 0.0)\nSELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c1;",
+  "keys": [
+   "process",
+   "device",
+   "fstype",
+   "mountpoint"
+  ],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 1.9128334293669766e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 41,
+  "group": "new",
+  "promql": "predict_linear(node_memory_MemAvailable_bytes[30m], 3600)",
+  "shape": "predict_linear",
+  "sql": "WITH c1_s AS (\n  SELECT \"process\", count(*) AS n, sum(x) AS sx, sum(value) AS sy, sum(x * value) AS sxy, sum(x * x) AS sxx\n  FROM (SELECT \"process\", value, (remote_timestamp - :t) / 1000.0 AS x FROM \"node_memory_MemAvailable_bytes\" WHERE 1=1 AND remote_timestamp > :t - 1800000 AND remote_timestamp <= :t) AS q\n  GROUP BY \"process\" HAVING count(*) >= 2),\nc1 AS (\n  SELECT \"process\", (sy - slope * sx) / n + slope * 3600.0 AS value\n  FROM (SELECT *, (sxy - sx * sy / n) / (sxx - sx * sx / n) AS slope FROM c1_s) AS q)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 2.4200796901844472e-15,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 42,
+  "group": "new",
+  "promql": "node_load1 / on (instance) count by (instance) (node_cpu_seconds_total{mode=\"idle\"})",
+  "shape": "on matching",
+  "sql": "WITH c2 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_load1\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc3 AS (\n  SELECT \"process\", \"cpu\", \"mode\", value FROM (\n    SELECT \"process\", \"cpu\", \"mode\", value, row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_cpu_seconds_total\"\n    WHERE \"mode\" = 'idle' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc4 AS (SELECT \"process\", count(*) * 1.0 AS value FROM c3 GROUP BY \"process\"),\nc1 AS (SELECT l.\"process\", l.value / r.value AS value FROM c2 l JOIN c4 r ON l.\"process\" = r.\"process\")\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 43,
+  "group": "new",
+  "promql": "sum by (instance) (rate(node_cpu_seconds_total{mode=\"user\"}[5m])) / sum by (instance) (rate(node_cpu_seconds_total[5m]))",
+  "shape": "ratio of sums of rates",
+  "sql": "WITH c2_w AS (\n  SELECT \"process\", \"cpu\", \"mode\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_cpu_seconds_total\" WHERE \"mode\" = 'user' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t),\nc2_a AS (\n  SELECT \"process\", \"cpu\", \"mode\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c2_w GROUP BY \"process\", \"cpu\", \"mode\" HAVING count(*) >= 2),\nc2_b AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 300000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c2_a),\nc2_c AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c2_b),\nc2 AS (\n  SELECT \"process\", \"cpu\", \"mode\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span / 300.0 AS value\n  FROM c2_c),\nc3 AS (SELECT \"process\", sum(value) AS value FROM c2 GROUP BY \"process\"),\nc4_w AS (\n  SELECT \"process\", \"cpu\", \"mode\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\", \"cpu\", \"mode\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_cpu_seconds_total\" WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t),\nc4_a AS (\n  SELECT \"process\", \"cpu\", \"mode\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         sum(CASE WHEN v < pv THEN pv ELSE 0 END) AS resets\n  FROM c4_w GROUP BY \"process\", \"cpu\", \"mode\" HAVING count(*) >= 2),\nc4_b AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 300000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c4_a),\nc4_c AS (\n  SELECT \"process\", \"cpu\", \"mode\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c4_b),\nc4 AS (\n  SELECT \"process\", \"cpu\", \"mode\", inc * (span + CASE WHEN inc > 0 AND v1 >= 0 AND span * v1 / inc < to_start THEN span * v1 / inc ELSE to_start END + to_end) / span / 300.0 AS value\n  FROM c4_c),\nc5 AS (SELECT \"process\", sum(value) AS value FROM c4 GROUP BY \"process\"),\nc1 AS (SELECT l.\"process\", l.value / r.value AS value FROM c3 l JOIN c5 r ON l.\"process\" = r.\"process\")\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 3.7072594079020444e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 44,
+  "group": "new",
+  "promql": "node_filesystem_avail_bytes / ignoring (fstype) node_filesystem_size_bytes",
+  "shape": "ignoring matching",
+  "sql": "WITH c2 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_avail_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc3 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_size_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc1 AS (SELECT l.\"process\", l.\"device\", l.\"mountpoint\", l.value / r.value AS value FROM c2 l JOIN c3 r ON l.\"process\" = r.\"process\" AND l.\"device\" = r.\"device\" AND l.\"mountpoint\" = r.\"mountpoint\")\nSELECT \"process\", \"device\", \"mountpoint\", value FROM c1;",
+  "keys": [
+   "process",
+   "device",
+   "mountpoint"
+  ],
+  "evals": 59,
+  "series": 236,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 45,
+  "group": "new",
+  "promql": "count_over_time(bench_counter_total{scenario=\"gaps\"}[5m])",
+  "shape": "count_over_time",
+  "sql": "WITH c1 AS (SELECT \"process\", \"scenario\", count(*) * 1.0 AS value FROM \"bench_counter_total\" WHERE \"scenario\" = 'gaps' AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t GROUP BY \"process\", \"scenario\")\nSELECT \"process\", \"scenario\", value FROM c1;",
+  "keys": [
+   "process",
+   "scenario"
+  ],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 46,
+  "group": "new",
+  "promql": "sum_over_time(node_vmstat_oom_kill[1h])",
+  "shape": "sum_over_time",
+  "sql": "WITH c1 AS (SELECT \"process\", sum(value) AS value FROM \"node_vmstat_oom_kill\" WHERE 1=1 AND remote_timestamp > :t - 3600000 AND remote_timestamp <= :t GROUP BY \"process\")\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 47,
+  "group": "new",
+  "promql": "-node_load1",
+  "shape": "unary minus",
+  "sql": "WITH c2 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_load1\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc1 AS (SELECT \"process\", -1.0 * value AS value FROM c2)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 48,
+  "group": "new",
+  "promql": "node_load1 * 2 + 1",
+  "shape": "scalar arithmetic",
+  "sql": "WITH c3 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_load1\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc2 AS (SELECT \"process\", value * 2.0 AS value FROM c3),\nc1 AS (SELECT \"process\", value + 1.0 AS value FROM c2)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 49,
+  "group": "new",
+  "promql": "abs(delta(node_memory_MemAvailable_bytes[15m]))",
+  "shape": "abs of delta",
+  "sql": "WITH c1_w AS (\n  SELECT \"process\", value AS v, remote_timestamp AS ts,\n         lag(value) OVER (PARTITION BY \"process\" ORDER BY remote_timestamp) AS pv,\n         row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp) AS r_first,\n         row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS r_last\n  FROM \"node_memory_MemAvailable_bytes\" WHERE 1=1 AND remote_timestamp > :t - 900000 AND remote_timestamp <= :t),\nc1_a AS (\n  SELECT \"process\", count(*) AS n,\n         max(CASE WHEN r_first = 1 THEN v END) AS v1, max(CASE WHEN r_first = 1 THEN ts END) AS t1,\n         max(CASE WHEN r_last = 1 THEN v END) AS v2, max(CASE WHEN r_last = 1 THEN ts END) AS t2,\n         0 AS resets\n  FROM c1_w GROUP BY \"process\" HAVING count(*) >= 2),\nc1_b AS (\n  SELECT \"process\", v1, v2 - v1 + resets AS inc, (t2 - t1) / 1000.0 AS span,\n         (t2 - t1) / 1000.0 / (n - 1) AS gap,\n         (t1 - (:t - 900000)) / 1000.0 AS to_start, (:t - t2) / 1000.0 AS to_end\n  FROM c1_a),\nc1_c AS (\n  SELECT \"process\", v1, inc, span,\n         CASE WHEN to_start >= 1.1 * gap THEN gap / 2 ELSE to_start END AS to_start,\n         CASE WHEN to_end >= 1.1 * gap THEN gap / 2 ELSE to_end END AS to_end\n  FROM c1_b),\nc1 AS (\n  SELECT \"process\", inc * (span + to_start + to_end) / span AS value\n  FROM c1_c),\nc2 AS (SELECT \"process\", abs(value) AS value FROM c1)\nSELECT \"process\", value FROM c2;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 2.1627519175507765e-16,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 50,
+  "group": "new",
+  "promql": "clamp_min(node_load1 - 1, 0)",
+  "shape": "clamp_min",
+  "sql": "WITH c2 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_load1\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc1 AS (SELECT \"process\", value - 1.0 AS value FROM c2),\nc3 AS (SELECT \"process\", max(value, 0.0) AS value FROM c1)\nSELECT \"process\", value FROM c3;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 118,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 51,
+  "group": "new",
+  "promql": "node_filesystem_avail_bytes < node_filesystem_size_bytes",
+  "shape": "vector compare vector",
+  "sql": "WITH c2 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_avail_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc3 AS (\n  SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM (\n    SELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value, row_number() OVER (PARTITION BY \"process\", \"device\", \"fstype\", \"mountpoint\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_filesystem_size_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc1 AS (SELECT l.\"process\", l.\"device\", l.\"fstype\", l.\"mountpoint\", l.value AS value FROM c2 l JOIN c3 r ON l.\"process\" = r.\"process\" AND l.\"device\" = r.\"device\" AND l.\"fstype\" = r.\"fstype\" AND l.\"mountpoint\" = r.\"mountpoint\" WHERE l.value < r.value)\nSELECT \"process\", \"device\", \"fstype\", \"mountpoint\", value FROM c1;",
+  "keys": [
+   "process",
+   "device",
+   "fstype",
+   "mountpoint"
+  ],
+  "evals": 59,
+  "series": 236,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 52,
+  "group": "new",
+  "promql": "1e10 < node_memory_MemTotal_bytes",
+  "shape": "scalar on left",
+  "sql": "WITH c2 AS (\n  SELECT \"process\", value FROM (\n    SELECT \"process\", value, row_number() OVER (PARTITION BY \"process\" ORDER BY remote_timestamp DESC) AS rn\n    FROM \"node_memory_MemTotal_bytes\"\n    WHERE 1=1 AND remote_timestamp > :t - 300000 AND remote_timestamp <= :t)\n  WHERE rn = 1),\nc1 AS (SELECT \"process\", value FROM c2 WHERE 10000000000.0 < value)\nSELECT \"process\", value FROM c1;",
+  "keys": [
+   "process"
+  ],
+  "evals": 59,
+  "series": 59,
+  "set_mismatch": 0,
+  "label_mismatch": 0,
+  "value_mismatch": 0,
+  "max_rel_err": 0.0,
+  "prom_error": null,
+  "sql_error": null,
+  "status": "match"
+ },
+ {
+  "id": 53,
+  "group": "new",
+  "promql": "topk(3, rate(node_cpu_seconds_total[5m]))",
+  "shape": "topk",
+  "status": "unsupported",
+  "reason": "function topk"
+ },
+ {
+  "id": 54,
+  "group": "new",
+  "promql": "node_load1 > bool 1",
+  "shape": "bool modifier",
+  "status": "unsupported",
+  "reason": "bool modifier"
+ },
+ {
+  "id": 55,
+  "group": "new",
+  "promql": "node_load1 and node_memory_MemTotal_bytes > 1e10",
+  "shape": "set operator and",
+  "status": "unsupported",
+  "reason": "set operator and"
+ },
+ {
+  "id": 56,
+  "group": "new",
+  "promql": "rate(node_cpu_seconds_total[5m] offset 1h)",
+  "shape": "offset",
+  "status": "unsupported",
+  "reason": "offset modifier"
+ },
+ {
+  "id": 57,
+  "group": "new",
+  "promql": "max_over_time(rate(node_cpu_seconds_total[1m])[10m:1m])",
+  "shape": "subquery",
+  "status": "unsupported",
+  "reason": "subquery"
+ },
+ {
+  "id": 58,
+  "group": "new",
+  "promql": "node_cpu_seconds_total * on (instance) group_left node_load1",
+  "shape": "group_left",
+  "status": "unsupported",
+  "reason": "many-to-one matching"
+ },
+ {
+  "id": 59,
+  "group": "new",
+  "promql": "histogram_quantile(0.9, rate(http_request_duration_seconds_bucket[5m]))",
+  "shape": "histogram_quantile",
+  "status": "unsupported",
+  "reason": "function histogram_quantile"
+ },
+ {
+  "id": 60,
+  "group": "new",
+  "promql": "absent(node_load1)",
+  "shape": "absent",
+  "status": "unsupported",
+  "reason": "function absent"
+ },
+ {
+  "id": 61,
+  "group": "new",
+  "promql": "time() - node_load1",
+  "shape": "time function",
+  "status": "unsupported",
+  "reason": "function time"
+ },
+ {
+  "id": 62,
+  "group": "new",
+  "promql": "node_load1 % 2",
+  "shape": "modulo",
+  "status": "unsupported",
+  "reason": "operator %"
+ },
+ {
+  "id": 63,
+  "group": "new",
+  "promql": "label_replace(node_load1, \"host\", \"$1\", \"instance\", \"(.*)\")",
+  "shape": "label_replace",
+  "status": "unsupported",
+  "reason": "function label_replace"
+ },
+ {
+  "id": 64,
+  "group": "new",
+  "promql": "quantile(0.5, node_load1)",
+  "shape": "quantile aggregation",
+  "status": "unsupported",
+  "reason": "function quantile"
+ }
+]

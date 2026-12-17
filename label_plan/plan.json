@@ -1,0 +1,10 @@
+{
+ "http_requests_total": [
+  "method",
+  "status"
+ ],
+ "http_request_duration_seconds": [
+  "method"
+ ],
+ "simulated_requests_sent_total": []
+}

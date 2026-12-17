@@ -1,0 +1,22 @@
+series key ['process', 'wl', 'method', 'path', 'status'] needed ['process', 'wl', 'method', 'status'] dropped ['path']
+{"full": {"series": 18462, "rows": 753828, "sqlite_bytes": 49946624}, "reduced": {"series": 16, "rows": 1278, "sqlite_bytes": 81920}, "prometheus_tsdb_kb": 2692}
+error_ratio          u0   median % full_vs_prom=   0.000 reduced_vs_prom=   2.159 prom_vs_truth=   1.068 reduced_vs_truth=   1.789 prom_missing=0 reduced_missing=0
+error_ratio          u10  median % full_vs_prom=   0.000 reduced_vs_prom=   1.741 prom_vs_truth=   2.203 reduced_vs_truth=   1.504 prom_missing=0 reduced_missing=0
+error_ratio          u50  median % full_vs_prom=   0.000 reduced_vs_prom=   9.228 prom_vs_truth=   8.563 reduced_vs_truth=   0.870 prom_missing=0 reduced_missing=0
+error_ratio          u90  median % full_vs_prom=   0.000 reduced_vs_prom=  50.135 prom_vs_truth=  34.162 reduced_vs_truth=   1.334 prom_missing=0 reduced_missing=0
+increase_by_method   u0   median % full_vs_prom=   0.000 reduced_vs_prom=   0.000 prom_vs_truth=   0.874 reduced_vs_truth=   0.810 prom_missing=0 reduced_missing=0
+increase_by_method   u10  median % full_vs_prom=   0.000 reduced_vs_prom=  11.795 prom_vs_truth=  10.250 reduced_vs_truth=   1.519 prom_missing=0 reduced_missing=0
+increase_by_method   u50  median % full_vs_prom=   0.000 reduced_vs_prom= 104.919 prom_vs_truth=  51.028 reduced_vs_truth=   0.903 prom_missing=0 reduced_missing=0
+increase_by_method   u90  median % full_vs_prom=   0.000 reduced_vs_prom=1086.616 prom_vs_truth=  91.670 reduced_vs_truth=   0.891 prom_missing=0 reduced_missing=0
+instant_total        u0   median % full_vs_prom=   0.000 reduced_vs_prom=   0.000 prom_vs_truth=   0.000 reduced_vs_truth=   0.000 prom_missing=0 reduced_missing=0
+instant_total        u10  median % full_vs_prom=   0.000 reduced_vs_prom=   0.000 prom_vs_truth=   0.000 reduced_vs_truth=   0.000 prom_missing=0 reduced_missing=0
+instant_total        u50  median % full_vs_prom=   0.000 reduced_vs_prom=   0.000 prom_vs_truth=   0.000 reduced_vs_truth=   0.000 prom_missing=0 reduced_missing=0
+instant_total        u90  median % full_vs_prom=   0.000 reduced_vs_prom=   0.000 prom_vs_truth=   0.000 reduced_vs_truth=   0.000 prom_missing=0 reduced_missing=0
+rate_by_status       u0   median % full_vs_prom=   0.000 reduced_vs_prom=   0.365 prom_vs_truth=   0.213 reduced_vs_truth=   0.213 prom_missing=0 reduced_missing=0
+rate_by_status       u10  median % full_vs_prom=   0.000 reduced_vs_prom=  11.949 prom_vs_truth=  10.685 reduced_vs_truth=   0.189 prom_missing=0 reduced_missing=0
+rate_by_status       u50  median % full_vs_prom=   0.000 reduced_vs_prom= 108.943 prom_vs_truth=  52.375 reduced_vs_truth=   0.202 prom_missing=0 reduced_missing=0
+rate_by_status       u90  median % full_vs_prom=   0.000 reduced_vs_prom=1021.329 prom_vs_truth=  91.077 reduced_vs_truth=   0.148 prom_missing=0 reduced_missing=0
+rate_total           u0   median % full_vs_prom=   0.000 reduced_vs_prom=   0.105 prom_vs_truth=   0.105 reduced_vs_truth=   0.000 prom_missing=0 reduced_missing=0
+rate_total           u10  median % full_vs_prom=   0.000 reduced_vs_prom=  11.721 prom_vs_truth=  10.491 reduced_vs_truth=   0.000 prom_missing=0 reduced_missing=0
+rate_total           u50  median % full_vs_prom=   0.000 reduced_vs_prom= 104.741 prom_vs_truth=  51.158 reduced_vs_truth=   0.000 prom_missing=0 reduced_missing=0
+rate_total           u90  median % full_vs_prom=   0.000 reduced_vs_prom= 934.433 prom_vs_truth=  90.333 reduced_vs_truth=   0.000 prom_missing=0 reduced_missing=0

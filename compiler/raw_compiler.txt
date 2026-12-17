@@ -1,0 +1,66 @@
+  1 match        evals=59 series=  59 set=0 label=0 value=0 max=0.00e+00  | node_memory_MemTotal_bytes{instance="p1"}
+  2 match        evals=59 series=  59 set=0 label=0 value=0 max=0.00e+00  | node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100 < 10
+  3 match        evals=59 series= 354 set=0 label=0 value=0 max=2.39e-16  | rate(node_cpu_seconds_total{mode="idle"}[5m])
+  4 match        evals=59 series=  59 set=0 label=0 value=0 max=1.55e-16  | 100 - (avg by (instance)(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+  5 match_empty  evals=59 series=   0 set=0 label=0 value=0 max=0.00e+00  | increase(node_vmstat_oom_kill[1m]) > 0
+  6 match        evals=59 series=  58 set=0 label=0 value=0 max=0.00e+00  | node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} * 100 < 10
+  7 match        evals=59 series= 118 set=0 label=0 value=0 max=3.98e-16  | sum(rate(node_network_receive_bytes_total[5m])) by (device)
+  8 match        evals=59 series= 354 set=0 label=0 value=0 max=0.00e+00  | irate(node_cpu_seconds_total{mode="user"}[1m])
+  9 match        evals=59 series=  59 set=0 label=0 value=0 max=3.15e-13  | predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[6h], 4 * 3600) < 0
+ 10 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | node_load1 / count without (cpu, mode) (node_cpu_seconds_total{mode="idle"})
+ 11 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | node_load1
+ 12 match        evals=59 series=  59 set=0 label=0 value=0 max=0.00e+00  | node_load1 > 1
+ 13 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes
+ 14 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100
+ 15 match        evals=59 series=  59 set=0 label=0 value=0 max=0.00e+00  | 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+ 16 match        evals=59 series= 236 set=0 label=0 value=0 max=0.00e+00  | node_filesystem_avail_bytes{fstype!="tmpfs"}
+ 17 match        evals=59 series= 236 set=0 label=0 value=0 max=0.00e+00  | node_filesystem_avail_bytes{mountpoint=~"/.*"}
+ 18 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | node_filesystem_size_bytes{mountpoint!~"/data"} - node_filesystem_avail_bytes{mountpoint!~"/data"}
+ 19 match        evals=59 series= 236 set=0 label=0 value=0 max=0.00e+00  | 100 - (node_filesystem_avail_bytes * 100 / node_filesystem_size_bytes)
+ 20 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | sum by (instance) (node_filesystem_size_bytes)
+ 21 match        evals=59 series=  59 set=0 label=0 value=0 max=0.00e+00  | sum(node_memory_MemTotal_bytes)
+ 22 match        evals=59 series=  59 set=0 label=0 value=0 max=0.00e+00  | avg(node_load1)
+ 23 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | max by (instance) (node_filesystem_avail_bytes)
+ 24 match        evals=59 series=  59 set=0 label=0 value=0 max=0.00e+00  | min(node_memory_MemAvailable_bytes)
+ 25 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | count by (instance) (node_cpu_seconds_total{mode="idle"})
+ 26 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | count(count by (cpu, instance) (node_cpu_seconds_total)) by (instance)
+ 27 match        evals=59 series= 118 set=0 label=0 value=0 max=3.19e-16  | sum by (instance) (rate(node_cpu_seconds_total{mode="user"}[5m]))
+ 28 match        evals=59 series= 236 set=0 label=0 value=0 max=0.00e+00  | sum by (instance, mode) (irate(node_cpu_seconds_total[5m]))
+ 29 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | 100 - (avg by (instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)
+ 30 match        evals=59 series= 118 set=0 label=0 value=0 max=5.73e-15  | 1 - avg without (cpu) (rate(node_cpu_seconds_total{mode="idle"}[2m]))
+ 31 match        evals=59 series= 118 set=0 label=0 value=0 max=3.25e-16  | rate(node_network_receive_bytes_total{device!="lo"}[5m]) * 8
+ 32 match        evals=59 series= 118 set=0 label=0 value=0 max=3.30e-16  | sum(rate(node_network_receive_bytes_total[1m])) by (instance)
+ 33 match        evals=59 series= 118 set=0 label=0 value=0 max=2.08e-16  | increase(node_network_receive_bytes_total{device="eth0"}[1h])
+ 34 match        evals=59 series=  59 set=0 label=0 value=0 max=3.52e-16  | rate(bench_counter_total{scenario="reset"}[10m])
+ 35 match        evals=59 series= 295 set=0 label=0 value=0 max=2.15e-16  | increase(bench_counter_total[15m])
+ 36 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | irate(bench_counter_total{scenario=~"jitter|gaps"}[2m])
+ 37 match        evals=59 series= 118 set=0 label=0 value=0 max=2.21e-16  | delta(node_filesystem_avail_bytes{mountpoint="/"}[1h])
+ 38 match        evals=59 series= 118 set=0 label=0 value=0 max=2.17e-16  | avg_over_time(node_load1[10m])
+ 39 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | max_over_time(node_load1[30m]) - min_over_time(node_load1[30m])
+ 40 match        evals=59 series=  59 set=0 label=0 value=0 max=1.91e-16  | predict_linear(node_filesystem_avail_bytes[1h], 86400) < 0
+ 41 match        evals=59 series= 118 set=0 label=0 value=0 max=2.42e-15  | predict_linear(node_memory_MemAvailable_bytes[30m], 3600)
+ 42 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | node_load1 / on (instance) count by (instance) (node_cpu_seconds_total{mode="idle"})
+ 43 match        evals=59 series= 118 set=0 label=0 value=0 max=3.71e-16  | sum by (instance) (rate(node_cpu_seconds_total{mode="user"}[5m])) / sum by (instance) (rate(node_cpu_seconds_total[5m]))
+ 44 match        evals=59 series= 236 set=0 label=0 value=0 max=0.00e+00  | node_filesystem_avail_bytes / ignoring (fstype) node_filesystem_size_bytes
+ 45 match        evals=59 series=  59 set=0 label=0 value=0 max=0.00e+00  | count_over_time(bench_counter_total{scenario="gaps"}[5m])
+ 46 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | sum_over_time(node_vmstat_oom_kill[1h])
+ 47 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | -node_load1
+ 48 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | node_load1 * 2 + 1
+ 49 match        evals=59 series= 118 set=0 label=0 value=0 max=2.16e-16  | abs(delta(node_memory_MemAvailable_bytes[15m]))
+ 50 match        evals=59 series= 118 set=0 label=0 value=0 max=0.00e+00  | clamp_min(node_load1 - 1, 0)
+ 51 match        evals=59 series= 236 set=0 label=0 value=0 max=0.00e+00  | node_filesystem_avail_bytes < node_filesystem_size_bytes
+ 52 match        evals=59 series=  59 set=0 label=0 value=0 max=0.00e+00  | 1e10 < node_memory_MemTotal_bytes
+ 53 UNSUPPORTED  function topk | topk(3, rate(node_cpu_seconds_total[5m]))
+ 54 UNSUPPORTED  bool modifier | node_load1 > bool 1
+ 55 UNSUPPORTED  set operator and | node_load1 and node_memory_MemTotal_bytes > 1e10
+ 56 UNSUPPORTED  offset modifier | rate(node_cpu_seconds_total[5m] offset 1h)
+ 57 UNSUPPORTED  subquery | max_over_time(rate(node_cpu_seconds_total[1m])[10m:1m])
+ 58 UNSUPPORTED  many-to-one matching | node_cpu_seconds_total * on (instance) group_left node_load1
+ 59 UNSUPPORTED  function histogram_quantile | histogram_quantile(0.9, rate(http_request_duration_seconds_bucket[5m]))
+ 60 UNSUPPORTED  function absent | absent(node_load1)
+ 61 UNSUPPORTED  function time | time() - node_load1
+ 62 UNSUPPORTED  operator % | node_load1 % 2
+ 63 UNSUPPORTED  function label_replace | label_replace(node_load1, "host", "$1", "instance", "(.*)")
+ 64 UNSUPPORTED  function quantile | quantile(0.5, node_load1)
+new 54 {'match': 42, 'unsupported': 12}
+original 10 {'match': 9, 'match_empty': 1}

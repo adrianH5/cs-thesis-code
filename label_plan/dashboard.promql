@@ -1,0 +1,7 @@
+sum(rate(http_requests_total[1m]))
+sum by (status) (rate(http_requests_total[1m]))
+sum by (method) (rate(http_requests_total[1m]))
+sum(rate(http_requests_total{status=~"5.."}[1m])) / sum(rate(http_requests_total[1m]))
+sum(rate(http_request_duration_seconds_sum[1m])) / sum(rate(http_request_duration_seconds_count[1m]))
+sum by (method) (rate(http_request_duration_seconds_count[1m]))
+rate(simulated_requests_sent_total[1m])

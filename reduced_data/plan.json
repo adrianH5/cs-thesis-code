@@ -1,0 +1,29 @@
+{
+ "plan": {
+  "http_requests_total": {
+   "series_key": [
+    "process",
+    "wl",
+    "method",
+    "path",
+    "status"
+   ],
+   "needed": [
+    "process",
+    "wl",
+    "method",
+    "status"
+   ],
+   "dropped": [
+    "path"
+   ],
+   "max_window_ms": 300000,
+   "selectors": 6,
+   "functions": [
+    "increase",
+    "rate"
+   ]
+  }
+ },
+ "rejected": []
+}
